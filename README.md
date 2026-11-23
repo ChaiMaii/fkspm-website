@@ -1,13 +1,18 @@
-# fakePKG (Mockup)
+# fkspm-web
 
-Local frontend mockup for **fakePKG** — the upcoming zero-symbol package manager and package registry for **FakeScript (`.fks`)**.
-
-Built with **Vue 3 + Vite**.
+Neo-Brutalist Vue 3 + Vite web interface for the **FakeScript Package Index (`fkspm`)**, connected live to `https://chaimaii.github.io/fkspm-index/index.json`.
 
 ## Run Locally
 
 ```powershell
 npm install
+npm run dev
+```
+
+To point at a custom or local index JSON:
+
+```powershell
+$env:VITE_FKSPM_INDEX_URL = "https://chaimaii.github.io/fkspm-index/index.json"
 npm run dev
 ```
 

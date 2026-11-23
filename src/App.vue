@@ -1,124 +1,128 @@
 <template>
-  <div :class="['app-shell', theme]">
-    <!-- Preview Banner -->
-    <div class="preview-banner">
-      <span>🚧 Local Mockup Preview — <strong>fakePKG</strong> registry &amp; CLI coming in a future release</span>
-    </div>
-
-    <!-- Top Navigation -->
-    <header class="navbar">
-      <div class="container nav-inner">
+  <div :class="['shell', theme]">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="wrap topbar-inner">
         <a href="#" class="brand" @click.prevent="resetFilters">
-          <FksLogo :size="36" />
-          <span class="brand-name">fake<strong>PKG</strong></span>
-          <span class="beta-badge">preview</span>
+          <FksLogo :size="38" />
+          <span class="brand-word">fkspm</span>
+          <span class="badge badge-yellow">INDEX v{{ indexVersion }}</span>
         </a>
 
-        <nav class="nav-links">
-          <a href="#packages">Packages</a>
-          <a href="#workflow">CLI Workflow</a>
-          <a href="https://chaimaii.github.io/fakescript-docs/" target="_blank" rel="noopener">Docs</a>
-          <a href="https://chaimaii.github.io/fakescript-website/" target="_blank" rel="noopener">FakeScript</a>
-          <button
-            class="theme-btn"
-            @click="toggleTheme"
-            :title="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
-          >
-            {{ theme === 'dark' ? '☀️' : '🌙' }}
+        <nav class="nav">
+          <a href="#catalog">CATALOG</a>
+          <a href="#cli">CLI</a>
+          <a href="https://github.com/ChaiMaii/fkspm-index" target="_blank" rel="noopener">SUBMIT ↗</a>
+          <a href="https://chaimaii.github.io/fakescript-docs/" target="_blank" rel="noopener">DOCS ↗</a>
+          <button class="brutal-btn btn-sm" @click="toggleTheme">
+            {{ theme === 'light' ? 'DARK' : 'LIGHT' }}
           </button>
         </nav>
       </div>
     </header>
 
-    <!-- Hero & Search -->
-    <section class="hero">
-      <div class="container hero-inner">
-        <div class="hero-badge">Zero-Symbol Package Manager for FakeScript</div>
-        <h1>Find &amp; share <span class="accent">FakeScript</span> packages.</h1>
-        <p class="hero-lead">
-          Discover native, type-safe <code>.fks</code> modules with plain-English manifests,
-          zero punctuation, and instant AOT compilation via <code>fksc</code>.
-        </p>
-
-        <div class="search-box">
-          <span class="search-icon">⌕</span>
-          <input
-            ref="searchInput"
-            v-model="query"
-            type="text"
-            placeholder="Search packages, tags, or authors (e.g. http, json, cli, ChaiMaii)..."
-            aria-label="Search packages"
-          />
-          <button v-if="query" class="clear-btn" @click="query = ''" aria-label="Clear search">
-            ✕
-          </button>
-          <kbd v-else class="kbd-hint">/</kbd>
+    <!-- Masthead / Search -->
+    <section class="masthead">
+      <div class="wrap masthead-grid">
+        <div class="masthead-left">
+          <div class="status-line">
+            <span :class="['status-dot', status]"></span>
+            <span v-if="status === 'loading'">FETCHING LIVE INDEX...</span>
+            <span v-else-if="status === 'error'">INDEX UNREACHABLE</span>
+            <span v-else>LIVE INDEX · {{ packages.length }} PKG · UPDATED {{ formattedUpdatedAt }}</span>
+          </div>
+          <h1>FAKESCRIPT<br />PACKAGE INDEX.</h1>
+          <p class="lead">
+            Git-backed, zero-symbol package registry for <code>fksc</code>.
+            Pulls directly from <code>fkspm-index/index.json</code>.
+          </p>
         </div>
 
-        <div class="hero-cli">
-          <span class="cli-prompt">$</span>
-          <code>fakepkg add http</code>
-          <button class="copy-mini" @click="copyCommand('fakepkg add http')">Copy</button>
+        <div class="masthead-right">
+          <div class="install-card">
+            <div class="install-card-head">
+              <span>QUICK INSTALL</span>
+              <span class="badge badge-pink">ZERO SYMBOLS</span>
+            </div>
+            <div class="cmd-row">
+              <code>$ fkspm search</code>
+              <button class="brutal-btn btn-sm" @click="copyCommand('fkspm search')">COPY</button>
+            </div>
+            <div class="cmd-row">
+              <code>$ fkspm add {{ firstPkgName }}</code>
+              <button class="brutal-btn btn-pink btn-sm" @click="copyCommand(`fkspm add ${firstPkgName}`)">COPY</button>
+            </div>
+            <div class="install-card-foot">
+              <a :href="INDEX_URL" target="_blank" rel="noopener">RAW index.json ↗</a>
+              <button class="link-btn" @click="loadIndex" :disabled="status === 'loading'">
+                REFRESH INDEX
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Stats Strip -->
-    <section class="stats-strip">
-      <div class="container stats-grid">
-        <div class="stat-item">
-          <span class="stat-val">{{ PACKAGES.length }}</span>
-          <span class="stat-label">Mock Packages</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-val">{{ totalDownloads.toLocaleString() }}</span>
-          <span class="stat-label">Simulated Downloads</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-val">{{ verifiedCount }}</span>
-          <span class="stat-label">Zero-Symbol Verified</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-val">0</span>
-          <span class="stat-label">Punctuation Symbols</span>
-        </div>
-      </div>
-    </section>
+    <!-- Search & Filter Bar -->
+    <section id="catalog" class="controls-band">
+      <div class="wrap">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <span class="search-tag">SEARCH</span>
+            <input
+              ref="searchInput"
+              v-model="query"
+              type="text"
+              placeholder="Filter by package name, tag, author, or description..."
+              aria-label="Search packages"
+            />
+            <button v-if="query" class="clear-x" @click="query = ''">CLEAR</button>
+            <kbd v-else class="kbd-key">/</kbd>
+          </div>
 
-    <!-- Package Explorer -->
-    <main id="packages" class="container explorer">
-      <div class="toolbar">
-        <div class="category-pills">
-          <button
-            v-for="cat in CATEGORIES"
-            :key="cat"
-            :class="['pill', { active: selectedCategory === cat }]"
-            @click="selectedCategory = cat"
-          >
-            {{ cat }}
-          </button>
-        </div>
-
-        <div class="sort-wrap">
-          <label for="sort-select" class="muted">Sort:</label>
-          <select id="sort-select" v-model="sortBy" class="sort-select">
-            <option value="downloads">Most Downloaded</option>
-            <option value="recent">Recently Updated</option>
-            <option value="name">Alphabetical</option>
+          <select v-model="sortBy" class="brutal-select" aria-label="Sort packages">
+            <option value="name">SORT: NAME A-Z</option>
+            <option value="versions">SORT: RELEASES</option>
+            <option value="author">SORT: AUTHOR</option>
           </select>
         </div>
+
+        <div v-if="allTags.length > 0" class="filter-row">
+          <button
+            :class="['tag-filter', { active: selectedTag === 'ALL' }]"
+            @click="selectedTag = 'ALL'"
+          >
+            ALL ({{ packages.length }})
+          </button>
+          <button
+            v-for="tag in allTags"
+            :key="tag"
+            :class="['tag-filter', { active: selectedTag === tag }]"
+            @click="selectedTag = tag"
+          >
+            #{{ tag }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Catalog -->
+    <main class="wrap catalog">
+      <div v-if="status === 'loading'" class="state-box">
+        <p class="state-title">LOADING REGISTRY...</p>
+        <p class="state-sub">Fetching <code>{{ INDEX_URL }}</code></p>
       </div>
 
-      <p class="results-meta">
-        Showing <strong>{{ filteredPackages.length }}</strong>
-        {{ filteredPackages.length === 1 ? 'package' : 'packages' }}
-        <span v-if="query"> matching "<strong>{{ query }}</strong>"</span>
-        <span v-if="selectedCategory !== 'All'"> in <strong>{{ selectedCategory }}</strong></span>
-      </p>
+      <div v-else-if="status === 'error'" class="state-box state-error">
+        <p class="state-title">FAILED TO LOAD INDEX</p>
+        <p class="state-sub">{{ errorMsg }}</p>
+        <button class="brutal-btn btn-yellow" @click="loadIndex">RETRY FETCH</button>
+      </div>
 
-      <div v-if="filteredPackages.length === 0" class="empty-state">
-        <p>No packages match your search.</p>
-        <button class="pill active" @click="resetFilters">Reset filters</button>
+      <div v-else-if="filteredPackages.length === 0" class="state-box">
+        <p class="state-title">NO PACKAGES FOUND</p>
+        <p class="state-sub">No entries match your current filter.</p>
+        <button class="brutal-btn btn-pink" @click="resetFilters">RESET FILTERS</button>
       </div>
 
       <div v-else class="pkg-grid">
@@ -128,95 +132,90 @@
           class="pkg-card"
           @click="selectedPkg = pkg"
         >
-          <div class="pkg-card-top">
-            <div class="pkg-name-wrap">
-              <h3>{{ pkg.name }}</h3>
-              <span class="version-pill">v{{ pkg.version }}</span>
-              <span v-if="pkg.verified" class="verified-dot" title="Zero-Symbol Verified">✓</span>
-            </div>
-            <span class="cat-badge">{{ pkg.category }}</span>
+          <div class="pkg-card-head">
+            <h3>{{ pkg.name }}</h3>
+            <span class="badge badge-yellow">v{{ pkg.latest }}</span>
           </div>
 
-          <p class="pkg-summary">{{ pkg.summary }}</p>
+          <p class="pkg-desc">{{ pkg.description }}</p>
 
-          <div class="tag-row">
+          <div v-if="pkg.tags?.length" class="tag-list">
             <span
               v-for="tag in pkg.tags"
               :key="tag"
-              class="tag-chip"
-              @click.stop="query = tag"
+              class="tag-box"
+              @click.stop="selectedTag = tag"
             >
               #{{ tag }}
             </span>
           </div>
 
-          <div class="pkg-card-footer">
-            <div class="pkg-meta">
-              <span>by <strong>{{ pkg.author }}</strong></span>
-              <span>· {{ pkg.downloads.toLocaleString() }} ↓</span>
-              <span>· {{ pkg.license }}</span>
+          <div class="pkg-card-foot">
+            <div class="pkg-info">
+              <span>{{ pkg.author }}</span>
+              <span>/</span>
+              <span>{{ pkg.license }}</span>
+              <span>/</span>
+              <span>{{ Object.keys(pkg.versions || {}).length }} rel</span>
             </div>
             <button
-              class="copy-btn-sm"
-              @click.stop="copyCommand(`fakepkg add ${pkg.name}`)"
-              title="Copy install command"
+              class="brutal-btn btn-pink btn-xs"
+              @click.stop="copyCommand(`fkspm add ${pkg.name}`)"
             >
-              fakepkg add
+              + ADD
             </button>
           </div>
         </article>
       </div>
     </main>
 
-    <!-- CLI Workflow Preview -->
-    <section id="workflow" class="workflow-section">
-      <div class="container">
-        <h2 class="section-title">How <code>fakePKG</code> will work</h2>
-        <p class="section-sub">
-          Pure English commands and zero-symbol manifests — designed to feel native to FakeScript.
-        </p>
+    <!-- CLI & Publish Section -->
+    <section id="cli" class="cli-section">
+      <div class="wrap cli-grid">
+        <div class="info-slab slab-cyan">
+          <span class="slab-num">01 / CLI</span>
+          <h2>INSTALL IN SECONDS</h2>
+          <pre class="code-box"><code>$ fkspm init myapp
+$ fkspm add {{ firstPkgName }}
+$ fksc run main.fks</code></pre>
+          <a href="https://github.com/ChaiMaii/fkspm" target="_blank" rel="noopener" class="brutal-btn btn-sm">
+            GET FKSPM CLI ↗
+          </a>
+        </div>
 
-        <div class="workflow-grid">
-          <div class="step-card">
-            <span class="step-num">01</span>
-            <h3>Initialize a project</h3>
-            <pre class="code-block"><code>$ fakepkg init myapp
-Created manifest.fks
-Created main.fks</code></pre>
-          </div>
-
-          <div class="step-card">
-            <span class="step-num">02</span>
-            <h3>Add packages</h3>
-            <pre class="code-block"><code>$ fakepkg add http
-Resolved http 1.2.0
-Updated manifest.fks</code></pre>
-          </div>
-
-          <div class="step-card">
-            <span class="step-num">03</span>
-            <h3>Import &amp; compile</h3>
-            <pre class="code-block"><code>import http
-let res be get of http contains say https example com end</code></pre>
-          </div>
+        <div class="info-slab slab-pink">
+          <span class="slab-num">02 / PUBLISH</span>
+          <h2>ADD YOUR PACKAGE</h2>
+          <p class="slab-text">
+            Tag a release in your GitHub repo and open a PR adding
+            <code>packages/&lt;name&gt;.json</code> to <code>fkspm-index</code>.
+            GitHub Actions validates and publishes automatically.
+          </p>
+          <a href="https://github.com/ChaiMaii/fkspm-index" target="_blank" rel="noopener" class="brutal-btn btn-yellow btn-sm">
+            OPEN FKSPM-INDEX ↗
+          </a>
         </div>
       </div>
     </section>
 
     <!-- Footer -->
     <footer class="footer">
-      <div class="container footer-inner">
+      <div class="wrap footer-inner">
         <div class="brand">
           <FksLogo :size="28" />
-          <span class="brand-name">fake<strong>PKG</strong></span>
+          <span class="brand-word">fkspm</span>
         </div>
-        <p class="muted">
-          Mockup for the future FakeScript package repository · Licensed under WTFPL
-        </p>
+        <div class="footer-links">
+          <a href="https://github.com/ChaiMaii/fakescript" target="_blank" rel="noopener">fakescript</a>
+          <a href="https://github.com/ChaiMaii/fkspm" target="_blank" rel="noopener">fkspm</a>
+          <a href="https://github.com/ChaiMaii/fkspm-index" target="_blank" rel="noopener">fkspm-index</a>
+          <a href="https://chaimaii.github.io/fakescript-website/" target="_blank" rel="noopener">website</a>
+        </div>
+        <span class="license-note">WTFPL · ZERO SYMBOLS</span>
       </div>
     </footer>
 
-    <!-- Package Detail Modal -->
+    <!-- Modal -->
     <PackageModal
       v-if="selectedPkg"
       :pkg="selectedPkg"
@@ -224,10 +223,8 @@ let res be get of http contains say https example com end</code></pre>
       @copy="copyCommand"
     />
 
-    <!-- Copy Toast -->
-    <transition name="toast">
-      <div v-if="toastMsg" class="toast">{{ toastMsg }}</div>
-    </transition>
+    <!-- Toast -->
+    <div v-if="toastMsg" class="toast-box">{{ toastMsg }}</div>
   </div>
 </template>
 
@@ -235,71 +232,112 @@ let res be get of http contains say https example com end</code></pre>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import FksLogo from './components/FksLogo.vue'
 import PackageModal from './components/PackageModal.vue'
-import { CATEGORIES, PACKAGES } from './data/packages.js'
+
+const INDEX_URL =
+  import.meta.env.VITE_FKSPM_INDEX_URL ||
+  'https://chaimaii.github.io/fkspm-index/index.json'
+
+const status = ref('loading') // loading | ready | error
+const errorMsg = ref('')
+const indexVersion = ref(1)
+const updatedAt = ref('')
+const packages = ref([])
 
 const query = ref('')
-const selectedCategory = ref('All')
-const sortBy = ref('downloads')
+const selectedTag = ref('ALL')
+const sortBy = ref('name')
 const selectedPkg = ref(null)
-const theme = ref('dark')
+const theme = ref('light')
 const toastMsg = ref('')
 const searchInput = ref(null)
 
 let toastTimer = null
 
-const totalDownloads = computed(() =>
-  PACKAGES.reduce((sum, p) => sum + p.downloads, 0)
-)
+const firstPkgName = computed(() => packages.value[0]?.name || 'examples')
 
-const verifiedCount = computed(
-  () => PACKAGES.filter((p) => p.verified).length
-)
+const formattedUpdatedAt = computed(() => {
+  if (!updatedAt.value) return 'JUST NOW'
+  const d = new Date(updatedAt.value)
+  if (Number.isNaN(d.getTime())) return updatedAt.value
+  return d.toISOString().slice(0, 10)
+})
+
+const allTags = computed(() => {
+  const set = new Set()
+  for (const pkg of packages.value) {
+    for (const t of pkg.tags || []) set.add(t)
+  }
+  return [...set].sort()
+})
 
 const filteredPackages = computed(() => {
   const q = query.value.trim().toLowerCase()
-  const list = PACKAGES.filter((pkg) => {
-    const matchCat =
-      selectedCategory.value === 'All' || pkg.category === selectedCategory.value
+  const list = packages.value.filter((pkg) => {
+    const matchTag =
+      selectedTag.value === 'ALL' || (pkg.tags || []).includes(selectedTag.value)
     const matchQuery =
       !q ||
       pkg.name.toLowerCase().includes(q) ||
-      pkg.summary.toLowerCase().includes(q) ||
-      pkg.author.toLowerCase().includes(q) ||
-      pkg.tags.some((t) => t.toLowerCase().includes(q))
-    return matchCat && matchQuery
+      (pkg.description || '').toLowerCase().includes(q) ||
+      (pkg.author || '').toLowerCase().includes(q) ||
+      (pkg.tags || []).some((t) => t.toLowerCase().includes(q))
+    return matchTag && matchQuery
   })
 
   return [...list].sort((a, b) => {
-    if (sortBy.value === 'downloads') return b.downloads - a.downloads
-    if (sortBy.value === 'recent') return a.updatedOrder - b.updatedOrder
+    if (sortBy.value === 'versions') {
+      return Object.keys(b.versions || {}).length - Object.keys(a.versions || {}).length
+    }
+    if (sortBy.value === 'author') {
+      return (a.author || '').localeCompare(b.author || '')
+    }
     return a.name.localeCompare(b.name)
   })
 })
 
+async function loadIndex() {
+  status.value = 'loading'
+  errorMsg.value = ''
+  try {
+    const res = await fetch(INDEX_URL, { cache: 'no-store' })
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} while fetching ${INDEX_URL}`)
+    }
+    const data = await res.json()
+    indexVersion.value = data.version ?? 1
+    updatedAt.value = data.updated_at || ''
+    packages.value = Array.isArray(data.packages) ? data.packages : []
+    status.value = 'ready'
+  } catch (err) {
+    errorMsg.value = err?.message || 'Network error'
+    status.value = 'error'
+  }
+}
+
 function resetFilters() {
   query.value = ''
-  selectedCategory.value = 'All'
-  sortBy.value = 'downloads'
+  selectedTag.value = 'ALL'
+  sortBy.value = 'name'
 }
 
 function toggleTheme() {
-  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  theme.value = theme.value === 'light' ? 'dark' : 'light'
 }
 
 async function copyCommand(cmd) {
   try {
     await navigator.clipboard.writeText(cmd)
   } catch {
-    // fallback if clipboard API unavailable
+    // ignore clipboard errors
   }
-  toastMsg.value = `Copied: ${cmd}`
+  toastMsg.value = `COPIED: ${cmd}`
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     toastMsg.value = ''
-  }, 2200)
+  }, 2000)
 }
 
-function handleKeydown(e) {
+function onKeydown(e) {
   if (e.key === '/' && document.activeElement !== searchInput.value && !selectedPkg.value) {
     e.preventDefault()
     searchInput.value?.focus()
@@ -313,6 +351,12 @@ function handleKeydown(e) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', handleKeydown))
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+onMounted(() => {
+  loadIndex()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
