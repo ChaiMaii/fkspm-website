@@ -220,34 +220,6 @@ body {
   }
 }
 
-.status-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border: 2px solid var(--ink);
-  background: var(--surface);
-  margin-bottom: 16px;
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-  border: 2px solid #121212;
-  background: var(--yellow);
-}
-
-.status-dot.ready {
-  background: var(--mint);
-}
-
-.status-dot.error {
-  background: var(--red);
-}
-
 .masthead h1 {
   font-size: clamp(2.4rem, 5.2vw, 3.8rem);
   line-height: 0.96;

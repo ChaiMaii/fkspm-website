@@ -25,12 +25,6 @@
     <section class="masthead">
       <div class="wrap masthead-grid">
         <div class="masthead-left">
-          <div class="status-line">
-            <span :class="['status-dot', status]"></span>
-            <span v-if="status === 'loading'">FETCHING LIVE INDEX...</span>
-            <span v-else-if="status === 'error'">INDEX UNREACHABLE</span>
-            <span v-else>LIVE INDEX · {{ packages.length }} PKG · UPDATED {{ formattedUpdatedAt }}</span>
-          </div>
           <h1>FAKESCRIPT<br />PACKAGE INDEX.</h1>
           <p class="lead">
             Git-backed, zero-symbol package registry for <code>fksc</code>.
@@ -240,7 +234,6 @@ const INDEX_URL =
 const status = ref('loading') // loading | ready | error
 const errorMsg = ref('')
 const indexVersion = ref(1)
-const updatedAt = ref('')
 const packages = ref([])
 
 const query = ref('')
@@ -254,13 +247,6 @@ const searchInput = ref(null)
 let toastTimer = null
 
 const firstPkgName = computed(() => packages.value[0]?.name || 'examples')
-
-const formattedUpdatedAt = computed(() => {
-  if (!updatedAt.value) return 'JUST NOW'
-  const d = new Date(updatedAt.value)
-  if (Number.isNaN(d.getTime())) return updatedAt.value
-  return d.toISOString().slice(0, 10)
-})
 
 const allTags = computed(() => {
   const set = new Set()
@@ -305,7 +291,6 @@ async function loadIndex() {
     }
     const data = await res.json()
     indexVersion.value = data.version ?? 1
-    updatedAt.value = data.updated_at || ''
     packages.value = Array.isArray(data.packages) ? data.packages : []
     status.value = 'ready'
   } catch (err) {
